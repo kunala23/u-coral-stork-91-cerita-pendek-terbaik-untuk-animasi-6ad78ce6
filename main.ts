@@ -8,7 +8,7 @@
 // Jakarta rooftop repairs one last kite for a girl across the rooftops,
 // and the wind carries both rooftops into one sky.
 
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const STORY =
@@ -41,6 +41,20 @@ function main(): void {
   // Only the file inside the output directory gets its mode set;
   // the output directory itself is the harness's, never touched.
   chmodSync(entryPath, 0o644);
+
+  // Self-check: read the written entry back and verify it is byte-identical
+  // to the expected story. A mismatch means the write was truncated or
+  // corrupted, so fail loudly instead of submitting a broken entry.
+  const written = readFileSync(entryPath, "utf8");
+  if (written !== STORY) {
+    throw new Error(
+      `written entry does not match the expected story ` +
+        `(wrote ${[...written].length} chars, expected ${chars})`,
+    );
+  }
+  if ([...written].length !== chars) {
+    throw new Error("written entry length differs from the validated length");
+  }
 
   console.log(`wrote ${entryPath} (${chars} characters)`);
 }
